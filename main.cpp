@@ -3,16 +3,14 @@
 #include <vector>
 #include <cmath>
 #include <filesystem>
-#include <cstdint>
-#include "include/fftw3.h"
+#include "third_party/fftw/fftw3.h"
 #include <cmath>
-#include <process.h>
 #include <complex>
 #include <unordered_map>
-#include "include/sqlite3.h"
+#include "third_party/sqlite/sqlite3.h"
 #include <fstream>
 #define DR_WAV_IMPLEMENTATION
-#include "include/dr_wav.h"
+#include "third_party/dr_wav.h"
 #ifndef M_PI
     #define M_PI 3.14159265358979323846
 #endif
@@ -20,8 +18,13 @@
 class Database{
     private:
     sqlite3* db;
+    void check_rc(int rc, const std::string& msg) {
+        if (rc != SQLITE_OK && rc != SQLITE_DONE && rc != SQLITE_ROW) {
+            throw std::runtime_error(msg + ": " + sqlite3_errmsg(db));
+        }
+    }
     public:
-    Database (std::string& dbPath){
+    Database (const std::string& dbPath){
         if(sqlite3_open(dbPath.c_str(), &db) != SQLITE_OK) {
             throw std::runtime_error("Can't open database: " + std::string(sqlite3_errmsg(db)));
         }
@@ -29,8 +32,7 @@ class Database{
             CREATE TABLE IF NOT EXISTS songs (
                 songID INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
-                author TEXT,
-                file_path TEXT
+                author TEXT
             );
             
             CREATE TABLE IF NOT EXISTS fingerprints (
@@ -52,12 +54,11 @@ class Database{
     }
 
     uint32_t addSong (const std::string& title, const std::string& author){
-        const char* sql = "INSERT INTO songs (title,author,file_path) values (?,?,?)";
+        const char* sql = "INSERT INTO songs (title,author) values (?,?)";
         sqlite3_stmt* stmt;
-        sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
-    
-        sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);        
+        check_rc(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr),"Prepare addSong Failed");
+        check_rc(sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT),"Bind Title failed");
+        check_rc(sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT),"Bind author failed");        
         // Execute
         sqlite3_step(stmt);
         
@@ -74,16 +75,13 @@ class Database{
     
     const char* sql = "INSERT INTO fingerprints (hash, songID, frameIndex) VALUES (?, ?, ?)";
     sqlite3_stmt* stmt;
-    sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
-    
+    check_rc(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr),"Prepare add Fingerprints failed");
     sqlite3_exec(db, "BEGIN TRANSACTION", nullptr, nullptr, nullptr);
-    
+    sqlite3_bind_int64(stmt, 2, static_cast<sqlite3_int64>(songID));
     for(auto& [hash, frameIndices] : hashes) {  
+        check_rc(sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(hash)),"Bind hash failed");
         for(uint32_t frameIndex : frameIndices) { 
-            sqlite3_bind_int(stmt, 1, hash);
-            sqlite3_bind_int(stmt, 2, songID);
-            sqlite3_bind_int(stmt, 3, frameIndex); 
-            
+            check_rc(sqlite3_bind_int64(stmt, 3, static_cast<sqlite3_int64>(frameIndex)),"Bind frameIndex failed");
             sqlite3_step(stmt);
             sqlite3_reset(stmt);
         }
@@ -104,12 +102,13 @@ class Database{
         std::unordered_map<uint32_t,std::unordered_map<int32_t,int>> voteTable;
         const char* sql = "SELECT songID, frameIndex FROM fingerprints WHERE hash = ?";
         sqlite3_stmt* stmt;
-        sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
+        check_rc(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr),"Prepare matchSongs failed"); 
+           
         for(auto& [hash,sampleIndices] : hashes){
-            sqlite3_bind_int(stmt, 1, hash);
+            check_rc(sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(hash)),"Bind hash failed");
             while (sqlite3_step(stmt) == SQLITE_ROW) {
-            uint32_t songID = sqlite3_column_int(stmt, 0);
-            uint32_t absoluteFrameIndex = sqlite3_column_int(stmt, 1);
+            uint32_t songID = static_cast<uint32_t>(sqlite3_column_int64(stmt, 0));
+            uint32_t absoluteFrameIndex = static_cast<uint32_t>(sqlite3_column_int64(stmt, 1));
                 for (uint32_t sIdx : sampleIndices) {
                     int32_t deltaFrameIndex = static_cast<int32_t>(absoluteFrameIndex) - static_cast<int32_t>(sIdx);
                     voteTable[songID][deltaFrameIndex]++;
@@ -148,14 +147,12 @@ class Database{
         const char* sql = "SELECT title, author FROM songs WHERE songID = ?;";
         sqlite3_stmt* stmt;
 
-        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-            return "Database error: " + std::string(sqlite3_errmsg(db));
-        }
+        check_rc(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr),"Prepare getSong failed");
 
-        sqlite3_bind_int(stmt, 1, songID);
+        check_rc(sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(songID)),"Bind songID failed");
 
         std::string result = "Unknown Song";
-
+        
         if (sqlite3_step(stmt) == SQLITE_ROW) {
             // index 0 = title, index 1 = author
             const unsigned char* titleText = sqlite3_column_text(stmt, 0);
@@ -495,7 +492,6 @@ uint32_t generateHash(PeakPair& ppair){
     output |= (ppair.deltaTime&0xFFF);
     return output;
 }
-
 std::unordered_map<uint32_t,std::vector<uint32_t>> createHashes(std::vector<Peak>& constellationMap,int targetZone){
     int size = constellationMap.size();
     std::unordered_map<uint32_t,std::vector<uint32_t>> output;
@@ -528,7 +524,7 @@ int main(int argc, char* argv[]) {
         std::string  inputFile = argv[2];
         std::string  outputFile = inputFile+".wav";
     try{
-        std::string dbPath = "./DB/shazam.db";
+        std::string dbPath = "./data/shazam.db";
         Database db(dbPath);
        
         std::string flag = argv[1];
@@ -569,7 +565,7 @@ int main(int argc, char* argv[]) {
 
     }catch(const std::exception& e){
         if (std::filesystem::exists(outputFile)) std::filesystem::remove(outputFile);
-        if (std::filesystem::exists(inputFile)) std::filesystem::remove(inputFile);
+    //  if (std::filesystem::exists(inputFile)) std::filesystem::remove(inputFile);
         std::cerr<<"Error"<< e.what()<<"\n";
     }
     return 0;
