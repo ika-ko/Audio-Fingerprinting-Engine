@@ -1,17 +1,17 @@
-#pragma once
 #include <iostream>
 #include <vector>
 #include <unordered_map>
 #include <cstdint>
 #include "../../include/shazam/fingerprint/hasher.hpp"
-uint32_t Hasher::generateHash(PeakPair& ppair){
+#include "../types.hpp"
+uint32_t generateHash(PeakPair& ppair){
     uint32_t output = 0;
     output |= (ppair.anchorBin&0x3FF)<<22;
     output |= (ppair.targetBin&0x3FF)<<12;
     output |= (ppair.deltaTime&0xFFF);
     return output;
 }
-std::unordered_map<uint32_t,std::vector<uint32_t>> Hasher::createHashes(std::vector<Peak>& constellationMap,int targetZone){
+std::unordered_map<uint32_t,std::vector<uint32_t>> createHashes(std::vector<Peak>& constellationMap,int targetZone){
     int size = constellationMap.size();
     std::unordered_map<uint32_t,std::vector<uint32_t>> output;
     PeakPair ppair;
