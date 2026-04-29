@@ -1,7 +1,7 @@
 #include "../../include/shazam/audio/wav_reader.hpp"
-#include <filesystem>
 #include <string>
 #include <vector>
+#include <iostream>
 #include <fstream>
 bool WavReader::parseHeader(){
     char chunkID[4];
@@ -11,7 +11,6 @@ bool WavReader::parseHeader(){
     }
     uint32_t  chunkSize;
     file.read(reinterpret_cast<char*>(&chunkSize),4);
-    std::cout<<"chunksize : "<<chunkSize<<"\n";
     char fileFormat[4];
     file.read(fileFormat,4);
     if(std::string(fileFormat,4)!="WAVE"){
@@ -23,15 +22,16 @@ void WavReader::parseFmtChunk(){
     char subChunk1Id[4];
     uint32_t subChunk1Size;
     while(true) {
-        file.read(subChunk1Id, 4);
-        file.read(reinterpret_cast<char*>(&subChunk1Size), 4);
-
-        std::string id(subChunk1Id,4);
-        if(id == "fmt ") break;     
-        else {
-            file.seekg(subChunk1Size, std::ios::cur); 
-        }
+    file.read(subChunk1Id, 4);
+    file.read(reinterpret_cast<char*>(&subChunk1Size), 4);
+    
+    std::string id(subChunk1Id,4);
+    if(id == "fmt ") break;     
+    else {
+        std::cerr << "  [fmt loop] skipping " << subChunk1Size << " bytes" << std::endl;
+        file.seekg(subChunk1Size, std::ios::cur); 
     }
+}
    
     uint16_t audioFormat;
     file.read(reinterpret_cast<char*>(&audioFormat),2);
@@ -78,7 +78,7 @@ void WavReader::parseDataHeader(){
     }
     this->subChunk2Size = subChunk2Size;
 }
-WavReader::WavReader(const std::string& filename):file(filename){
+WavReader::WavReader(const std::string& filename):file(filename, std::ios::binary){
     if(!file){
         throw std::runtime_error("Couldnt open WAV file");
     }
@@ -87,27 +87,7 @@ WavReader::WavReader(const std::string& filename):file(filename){
     parseDataHeader();
     cursor = 0;
 }
-bool WavReader::convertToWav(std::string inputFile, std::string outputFile, int sampleRate=11025,int channels=1, std::string sampleFormat="s16"){
-    if(!std::filesystem::exists(inputFile)){
-        std::cerr << "Error: Input file does not exist: " << inputFile << std::endl;
-        return false;
-    }
-    std::string ffmpegCmd = "ffmpeg -loglevel error -nostdin -i \"" + inputFile + 
-                            "\" -vn -f WAV -ar " + std::to_string(sampleRate) + 
-                            " -ac " + std::to_string(channels) + 
-                            " -sample_fmt " + sampleFormat + 
-                            " \"" + outputFile + "\" -y";
-    int ffmpegErrorCode = system(ffmpegCmd.c_str());
-    if(ffmpegErrorCode != 0){
-        std::cerr<< "Error: ffmpeg conversion failed with code : "<<ffmpegErrorCode<<std::endl;
-        return false;
-    }
-    if(!std::filesystem::exists(outputFile)){
-        std::cerr << "Error: Output file does not exist: " << outputFile << std::endl;
-        return false;   
-    }
-    return true;
-}
+
 bool WavReader::readWindow(std::vector<int16_t>& output) {
     if (cursor >= subChunk2Size) return false;  
     int bytesPerSample = bitsPerSample / 8;

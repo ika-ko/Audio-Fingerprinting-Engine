@@ -9,9 +9,9 @@ class PeakExtractor{
     uint32_t frame;
     std::vector< std::vector<float>> buffer;
     std::vector<Peak> constellationMap;
+    void detectPeaks();
     public:
     PeakExtractor(int fftWindowSize);
     void feedBuffer(std::vector<float>& magnitudes);
-    void detectPeaks();
-    std::vector<Peak> PeakExtractor::finalize();
+    std::vector<Peak> finalize();
 };

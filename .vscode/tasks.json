@@ -2,31 +2,38 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Active File with MSYS2 (g++)",
+      "label": "Build Shazam (MSYS2 g++)",
       "type": "shell",
       "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
       "args": [
         "-g",
         "-std=c++20",
-        "${file}",
+        "-Wall",
+        "-Wextra",
+        "${workspaceFolder}/main.cpp",
+        "${workspaceFolder}/src/audio/wav_reader.cpp",
+        "${workspaceFolder}/src/fingerprint/spectrogram.cpp",
+        "${workspaceFolder}/src/fingerprint/peakextractor.cpp",
+        "${workspaceFolder}/src/fingerprint/hasher.cpp",
+        "${workspaceFolder}/src/storage/sqlite_store.cpp",
         "-I${workspaceFolder}/include",
-        "-I${workspaceFolder}/db",
-        "-L${workspaceFolder}/lib",
-        "-L${workspaceFolder}/db",
+        "-I${workspaceFolder}/third_party/fftw",
+        "-I${workspaceFolder}/third_party/sqlite",
+        "-L${workspaceFolder}/third_party/fftw",
+        "-L${workspaceFolder}/third_party/sqlite",
         "-lfftw3f",
         "-lsqlite3",
         "-o",
-        "${fileDirname}\\${fileBasenameNoExtension}.exe"
+        "${workspaceFolder}/main.exe"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": [],
+      "problemMatcher": ["$gcc"],
       "group": {
         "kind": "build",
         "isDefault": true
-      },
-      "detail": "Manual shell build using MSYS2 g++"
+      }
     }
   ]
 }

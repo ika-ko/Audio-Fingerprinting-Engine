@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include "../../include/shazam/fingerprint/hasher.hpp"
-#include "../types.hpp"
+#include "../../include/shazam/types.hpp"
 uint32_t generateHash(PeakPair& ppair){
     uint32_t output = 0;
     output |= (ppair.anchorBin&0x3FF)<<22;

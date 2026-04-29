@@ -1,5 +1,5 @@
 #include "../../third_party/sqlite/sqlite3.h"
-#include "sqlite_store.hpp"
+#include "../../include/shazam/storage/sqlite_store.hpp"
 #include <string>
 #include <cstdint>
 #include <unordered_map>
@@ -79,7 +79,7 @@ Database::Database (const std::string& dbPath){
     }
     
 
-    void Database::fillDB(const std::string& title, const std::string& author, const std::string& filePath,std::unordered_map<uint32_t, std::vector<uint32_t>>& hashes){
+    void Database::fillDB(const std::string& title, const std::string& author,std::unordered_map<uint32_t, std::vector<uint32_t>>& hashes){
         uint32_t songID = addSong(title,author);
         addFingerprints(songID,hashes);
     }
@@ -104,14 +104,14 @@ Database::Database (const std::string& dbPath){
             sqlite3_clear_bindings(stmt);
         }
         sqlite3_finalize(stmt);
-        int bestOffset = 0;
-        int bestSongID = -1;
+      //  int bestOffset = 0;
+        uint32_t bestSongID = -1;
         int bestScore = 0;
 
         for(auto& [songID, offsetMap] : voteTable){
             for(auto& [offset, count] : offsetMap){
                 if(count>bestScore){
-                    bestOffset = offset;
+                  //  bestOffset = offset;
                     bestScore=count;
                     bestSongID = songID;
                 }

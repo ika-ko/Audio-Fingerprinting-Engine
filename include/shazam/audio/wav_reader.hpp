@@ -1,6 +1,6 @@
 #pragma once
-#include <iostream>
 #include <string>
+#include <cstdint>
 #include <vector>
 #include <fstream>
 class WavReader{
@@ -8,7 +8,7 @@ class WavReader{
     uint16_t bitsPerSample;
     uint32_t subChunk2Size;
     uint16_t channel;
-    int cursor;
+    uint32_t cursor;
     std::ifstream file;
     bool parseHeader();
     void validate();

@@ -12,12 +12,12 @@ const float multipliers[6] = {
 };
 
 PeakExtractor::PeakExtractor(int fftWindowSize): buffer(3, std::vector<float>(fftWindowSize,0)){
-    writeIndex = 0;
+    writeIndex = 1;
     isFull = false;
     frame = 0;
 }
 void PeakExtractor::feedBuffer(std::vector<float>& magnitudes){
-    for(int i =0 ;i < magnitudes.size();i++){
+    for(size_t i =0 ;i < magnitudes.size();i++){
         buffer[writeIndex][i] = magnitudes[i];
     }
     if(isFull){
