@@ -1,0 +1,121 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background-color: rgb(45, 183, 226);
+  color: #e0e0e0;
+  padding-bottom: 100px;
+  height: 100%;
+  display: flex;
+  justify-content: center; 
+  align-items: center;     
+}
+/* 1. Center the entire component right in the middle of the screen */
+.main-page-div {
+  margin-top: 50px;
+  display: flex;
+  flex-direction: column;   /* Stack contents vertically (Text -> Circle -> Uploads) */
+  justify-content: center;  /* Center elements vertically */
+  align-items: center;      /* Center elements horizontally */
+  min-height: 100vh;        /* Take up full viewport height */
+  width: 100vw;             /* Take up full viewport width */
+  text-align: center;
+  gap: 24px;                /* Adds clean, uniform spacing between rows */
+}
+.main-page-div p{
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 30px;
+  margin-bottom: 0;
+}
+.circle{
+  background-color: red;
+  height: 200px;
+  width: 200px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all, 5ms;
+  margin-top: 20;
+}
+.circle:hover{
+  opacity: 80%;
+}
+
+.add-svg{
+  height:50px;
+  margin-top: -10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.add-svg:hover{
+  opacity: 80%;
+}
+/* 2. Make the upload options sit in a neat row side-by-side */
+.upload-section {
+  display: flex;
+  flex-direction: column;      /* Puts upload buttons next to each other */
+  justify-content: center;  /* Centers the row horizontally */
+  align-items: center;      /* Aligns items nicely vertically */
+  gap: 2px;                /* Spacing between each upload box */
+  margin-top: 10px;
+}
+.upload-section p{
+  font-size: 10px;
+  cursor: pointer;
+  transition: all, 5ms;
+}
+.upload-section p:hover{
+  color:greenyellow;
+}
+
+/* 3. Center the content inside each individual upload card/box */
+.upload-div {
+  display: flex;
+  margin-right: 15px;
+  flex-direction: row;   
+  justify-content: center;
+  align-items: center;   
+  min-width: 140px;
+}
+
+.upload-div img {
+  width: 30px;
+  height: 20px;
+  margin:0;
+}
+.result-frame{
+  width:600px;
+  height:400px;
+}
+/* Base state when no file is selected */
+.input-invis-div {
+  width: 100%;
+  max-width: 400px;
+  height: 0;                /* Keeps it completely flat and hidden initially */
+  opacity: 0;
+  background: rgba(173, 255, 47, 0.05); /* Subtle green-yellow tint */
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  transition: all 0.3s ease; /* Smooth dropdown animation when it appears */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Active state when the file actually appears */
+.input-invis-div.has-file {
+  height: 45px;             /* Expands nicely to fit the text */
+  opacity: 1;               /* Fades in cleanly */
+  padding: 8px 16px;
+  margin-bottom: 15px;
+  border-color: greenyellow; /* Highlights with your theme color */
+}
+
+/* Custom override for the text inside this specific status div */
+.file-status {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px !important; /* Forces it smaller than your main 30px paragraph style */
+  color: greenyellow;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;    /* Safely cuts off insanely long file names with '...' */
+}
